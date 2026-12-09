@@ -1,6 +1,6 @@
 <!-- Logo to add here -->
 
-Mega Trainers is an open source pack for Cobblemon which adds a trainer for every Mega Evolution. Beat them, and they hand you their Mega Stone.
+Mega Trainers is an open source pack for Cobblemon Trainers which adds a trainer for every Mega Evolution. Beat them, and they hand you their Mega Stone.
 
 ## Features
 
