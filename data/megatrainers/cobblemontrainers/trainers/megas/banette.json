@@ -1,0 +1,35 @@
+{
+  "name": "trainer.megatrainers.megas.banette.name",
+  "battle": {
+    "level": 75,
+    "difficulty": 4,
+    "gimmicks": [
+      "mega"
+    ]
+  },
+  "skin": {
+    "type": "texture",
+    "value": "megatrainers:textures/default.png",
+    "model": "slim"
+  },
+  "messages": {
+    "greeting": "trainer.megatrainers.megas.banette.greeting",
+    "start": "trainer.megatrainers.megas.banette.start",
+    "decline": "trainer.megatrainers.megas.banette.decline",
+    "win": "trainer.megatrainers.megas.banette.win",
+    "lose": "trainer.megatrainers.megas.banette.lose"
+  },
+  "rewards": [
+    {
+      "item": "mega_showdown:banettite",
+      "count": 1,
+      "firstWinOnly": true
+    }
+  ],
+  "team": [
+    "Ferrothorn @ Rocky Helmet  \nAbility: Iron Barbs  \nEVs: 248 HP / 8 Atk / 252 Def  \nRelaxed Nature  \nIVs: 0 Spe  \n- Leech Seed  \n- Stealth Rock  \n- Gyro Ball  \n- Knock Off  ",
+    "Banette @ Banettite  \nAbility: Frisk  \nTera Type: Ghost  \nEVs: 252 HP / 252 Atk / 4 Def  \nAdamant Nature  \n- Poltergeist  \n- Shadow Sneak  \n- Destiny Bond  \n- Encore  ",
+    "Cinderace @ Life Orb  \nAbility: Libero  \nEVs: 4 HP / 252 Atk / 252 Spe  \nJolly Nature  \n- High Jump Kick  \n- Pyro Ball  \n- U-turn  \n- Gunk Shot  ",
+    "Basculegion (F) @ Choice Band  \nAbility: Swift Swim  \nEVs: 4 HP / 252 Atk / 252 Spe  \nAdamant Nature  \n- Last Respects  \n- Wave Crash  \n- Aqua Jet  \n- Flip Turn  "
+  ]
+}
