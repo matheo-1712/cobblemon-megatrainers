@@ -1,0 +1,303 @@
+# Builds a GitHub release once, then publishes it to Modrinth and CurseForge and attaches the
+# files to the release.
+#
+# Triggered by publishing a release on GitHub: its tag names the version, its body becomes the
+# changelog, and the pre-release checkbox picks between a stable and a beta release.
+#
+# Two files go out each time, with the same contents: a .zip (datapack + resource pack) and a
+# .jar (dropped in mods/). The .zip is the primary file on both platforms.
+#
+# If MODRINTH.md exists, it is pushed over the Modrinth project description, so the page always
+# matches the release that was just published.
+#
+# The tag is the single source of truth for the version: it is handed to build-pack.py, which
+# puts it in the file names. `version` in .github/release.properties is only the default a local
+# build falls back on, so nothing has to be bumped before tagging.
+
+name: release
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+
+      - name: setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # A pre-release goes out as a beta; a tag saying alpha as an alpha.
+      - name: resolve the release
+        id: release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version="${TAG#v}"
+
+          # The file names and the version number on both platforms are built from this string,
+          # so a tag like "latest" has to stop here rather than ship a file named after it.
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+            echo "::error::tag $TAG does not carry a version number (expected something like v1.2.3)"
+            exit 1
+          fi
+
+          if [ "$PRERELEASE" = "true" ]; then
+            case "$version" in
+              *alpha*) type=alpha ;;
+              *) type=beta ;;
+            esac
+          else
+            type=release
+          fi
+
+          name=$(sed -n 's/^archive_name=//p' .github/release.properties | tr -d '\r')
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          echo "name=${name:-megatrainers}" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version as $type"
+
+      - name: build and verify the pack
+        run: python3 .github/scripts/build-pack.py "${{ steps.release.outputs.version }}"
+
+      - name: stage release files
+        env:
+          FILE: ${{ steps.release.outputs.name }}-${{ steps.release.outputs.version }}
+        run: |
+          mkdir -p build/release
+          cp "build/libs/${FILE}.zip" "build/libs/${FILE}.jar" build/release/
+          cd build/release
+          sha256sum "${FILE}.zip" "${FILE}.jar" > SHA256SUMS
+
+      - name: save release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: build/release/
+          if-no-files-found: error
+
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      type: ${{ steps.release.outputs.type }}
+      file: ${{ steps.release.outputs.name }}-${{ steps.release.outputs.version }}
+
+  modrinth:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: build/release
+
+      - name: verify release files
+        working-directory: build/release
+        run: sha256sum -c SHA256SUMS
+
+      - name: check Modrinth credentials
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          test -n "$MODRINTH_TOKEN" || { echo '::error::MODRINTH_TOKEN is empty'; exit 1; }
+          project=$(sed -n 's/^modrinth_id=//p' .github/release.properties | tr -d '\r')
+          [ -n "$project" ] || { echo "::error::modrinth_id is missing from .github/release.properties"; exit 1; }
+
+      - name: publish to modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CHANGELOG: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TYPE: ${{ needs.build.outputs.type }}
+          FILE: ${{ needs.build.outputs.file }}
+        run: |
+          project=$(sed -n 's/^modrinth_id=//p' .github/release.properties | tr -d '\r')
+          mc=$(sed -n 's/^minecraft_versions=//p' .github/release.properties | tr -d '\r')
+          [ -n "$CHANGELOG" ] || CHANGELOG="See $RELEASE_URL"
+
+          jq -n \
+            --arg project "$project" --arg version "$VERSION" --arg type "$TYPE" \
+            --arg changelog "$CHANGELOG" --arg mc "$mc" \
+            '{
+              project_id: $project,
+              name: $version,
+              version_number: $version,
+              version_type: $type,
+              changelog: $changelog,
+              game_versions: ($mc | split(",") | map(gsub("^\\s+|\\s+$"; ""))),
+              loaders: ["datapack"],
+              dependencies: [],
+              featured: true,
+              status: "listed",
+              file_parts: ["zip", "jar"],
+              primary_file: "zip"
+            }' > modrinth-version.json
+
+          args=(
+            -sS -o modrinth-response.txt -w '%{http_code}'
+            -X POST "https://api.modrinth.com/v2/version"
+            -H "Authorization: $MODRINTH_TOKEN"
+            -H 'User-Agent: ${{ github.repository }} (release workflow)'
+            -F "data=@modrinth-version.json;type=application/json"
+            -F "zip=@build/release/${FILE}.zip"
+            -F "jar=@build/release/${FILE}.jar"
+          )
+          code=$(curl "${args[@]}")
+
+          if [ "$code" != "200" ]; then
+            echo "::error::Modrinth refused the version (HTTP $code)"
+            cat modrinth-response.txt
+            exit 1
+          fi
+
+          echo "published $VERSION to Modrinth"
+
+      - name: update the modrinth description
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [ ! -f MODRINTH.md ]; then
+            echo "::notice::no MODRINTH.md, the project description is left as it is"
+            exit 0
+          fi
+
+          project=$(sed -n 's/^modrinth_id=//p' .github/release.properties | tr -d '\r')
+
+          jq -Rs '{body: .}' MODRINTH.md > modrinth-body.json
+
+          args=(
+            -sS -o modrinth-response.txt -w '%{http_code}'
+            -X PATCH "https://api.modrinth.com/v2/project/$project"
+            -H "Authorization: $MODRINTH_TOKEN"
+            -H 'Content-Type: application/json'
+            -H 'User-Agent: ${{ github.repository }} (release workflow)'
+            --data @modrinth-body.json
+          )
+          code=$(curl "${args[@]}")
+
+          if [ "$code" != "204" ]; then
+            echo "::error::Modrinth refused the description update (HTTP $code)"
+            cat modrinth-response.txt
+            exit 1
+          fi
+
+          echo "description updated from MODRINTH.md"
+
+  # CurseForge has no API for the project description, so only the files go out from here.
+  curseforge:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: build/release
+
+      - name: verify release files
+        working-directory: build/release
+        run: sha256sum -c SHA256SUMS
+
+      - name: check CurseForge credentials
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          test -n "$CURSEFORGE_TOKEN" || { echo '::error::CURSEFORGE_TOKEN is empty'; exit 1; }
+          project=$(sed -n 's/^curseforge_id=//p' .github/release.properties | tr -d '\r')
+          [ -n "$project" ] || { echo "::error::curseforge_id is missing from .github/release.properties"; exit 1; }
+
+      - name: publish to curseforge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CHANGELOG: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TYPE: ${{ needs.build.outputs.type }}
+          FILE: ${{ needs.build.outputs.file }}
+        run: |
+          project=$(sed -n 's/^curseforge_id=//p' .github/release.properties | tr -d '\r')
+          mc=$(sed -n 's/^minecraft_versions=//p' .github/release.properties | tr -d '\r')
+          [ -n "$CHANGELOG" ] || CHANGELOG="See $RELEASE_URL"
+          api=https://minecraft.curseforge.com/api
+
+          # CurseForge wants its own numeric IDs for the game versions, not "1.21.1": they are
+          # looked up among the Minecraft version types.
+          curl -sSf -H "X-Api-Token: $CURSEFORGE_TOKEN" "$api/game/version-types" > version-types.json
+          curl -sSf -H "X-Api-Token: $CURSEFORGE_TOKEN" "$api/game/versions" > versions.json
+          ids=$(jq -c --arg mc "$mc" '
+            ($mc | split(",") | map(gsub("^\\s+|\\s+$"; ""))) as $wanted
+            | (input | map(select(.slug | startswith("minecraft-"))) | map(.id)) as $types
+            | map(select((.gameVersionTypeID as $t | $types | index($t)) and (.name as $n | $wanted | index($n))))
+            | map(.id)
+          ' versions.json version-types.json)
+
+          if [ "$ids" = "[]" ]; then
+            echo "::error::CurseForge knows none of the Minecraft versions: $mc"
+            exit 1
+          fi
+
+          upload() {
+            curl -sS -o curseforge-response.txt -w '%{http_code}' \
+              -X POST "$api/projects/$project/upload-file" \
+              -H "X-Api-Token: $CURSEFORGE_TOKEN" \
+              -F "metadata=$1" \
+              -F "file=@$2"
+          }
+
+          # The zip is the main file; the jar is attached to it as an additional file.
+          metadata=$(jq -nc --arg changelog "$CHANGELOG" --arg name "$VERSION" --arg type "$TYPE" --argjson ids "$ids" \
+            '{changelog: $changelog, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: $type}')
+          code=$(upload "$metadata" "build/release/${FILE}.zip")
+          if [ "$code" != "200" ]; then
+            echo "::error::CurseForge refused the zip (HTTP $code)"
+            cat curseforge-response.txt
+            exit 1
+          fi
+          parent=$(jq -r '.id' curseforge-response.txt)
+
+          metadata=$(jq -nc --arg changelog "$CHANGELOG" --arg name "$VERSION (mods/)" --arg type "$TYPE" --argjson parent "$parent" \
+            '{changelog: $changelog, changelogType: "markdown", displayName: $name, parentFileID: $parent, releaseType: $type}')
+          code=$(upload "$metadata" "build/release/${FILE}.jar")
+          if [ "$code" != "200" ]; then
+            echo "::error::CurseForge refused the jar (HTTP $code)"
+            cat curseforge-response.txt
+            exit 1
+          fi
+
+          echo "published $VERSION to CurseForge"
+
+  github-assets:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: build/release
+
+      - name: verify release files
+        working-directory: build/release
+        run: sha256sum -c SHA256SUMS
+
+      - name: attach the files to the github release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          FILE: ${{ needs.build.outputs.file }}
+        run: |
+          gh release upload "$TAG" "build/release/${FILE}.zip" "build/release/${FILE}.jar" --clobber
