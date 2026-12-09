@@ -1,0 +1,35 @@
+{
+  "name": "trainer.megatrainers.megas.blastoise.name",
+  "battle": {
+    "level": 75,
+    "difficulty": 4,
+    "gimmicks": [
+      "mega"
+    ]
+  },
+  "skin": {
+    "type": "texture",
+    "value": "megatrainers:textures/default.png",
+    "model": "slim"
+  },
+  "messages": {
+    "greeting": "trainer.megatrainers.megas.blastoise.greeting",
+    "start": "trainer.megatrainers.megas.blastoise.start",
+    "decline": "trainer.megatrainers.megas.blastoise.decline",
+    "win": "trainer.megatrainers.megas.blastoise.win",
+    "lose": "trainer.megatrainers.megas.blastoise.lose"
+  },
+  "rewards": [
+    {
+      "item": "mega_showdown:blastoisinite",
+      "count": 1,
+      "firstWinOnly": true
+    }
+  ],
+  "team": [
+    "Pelipper @ Damp Rock  \nAbility: Drizzle  \nEVs: 248 HP / 8 Atk / 252 SpA  \nQuiet Nature  \n- Knock Off  \n- Hydro Pump  \n- Ice Beam  \n- U-turn  ",
+    "Blastoise @ Blastoisinite  \nAbility: Rain Dish  \nEVs: 252 HP / 252 SpA / 4 SpD  \nModest Nature  \nIVs: 0 Atk  \n- Aura Sphere  \n- Hydro Pump  \n- Ice Beam  \n- Dragon Pulse  ",
+    "Barraskewda @ Choice Band  \nAbility: Swift Swim  \nEVs: 252 Atk / 4 SpD / 252 Spe  \nAdamant Nature  \n- Close Combat  \n- Throat Chop  \n- Liquidation  \n- Flip Turn  ",
+    "Magnezone @ Air Balloon  \nAbility: Magnet Pull  \nEVs: 248 HP / 252 Def / 8 SpA  \nBold Nature  \nIVs: 0 Atk  \n- Thunder  \n- Thunder Wave  \n- Toxic  \n- Volt Switch  "
+  ]
+}
