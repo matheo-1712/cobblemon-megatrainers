@@ -26,5 +26,10 @@
       "firstWinOnly": true
     }
   ],
-  "team": []
+  "team": [
+    "Beedrill @ Beedrillite  \nAbility: Swarm  \nEVs: 252 Atk / 4 SpD / 252 Spe  \nJolly Nature  \n- Drill Run  \n- Roost  \n- U-turn  \n- X-Scissor  ",
+    "Ribombee @ Focus Sash  \nAbility: Sweet Veil  \nEVs: 248 HP / 8 SpA / 252 Spe  \nTimid Nature  \n- Sticky Web  \n- Draining Kiss  \n- Protect  \n- U-turn  ",
+    "Rillaboom @ Assault Vest  \nAbility: Grassy Surge  \nEVs: 4 HP / 252 Atk / 252 Spe  \nJolly Nature  \n- Grassy Glide  \n- Knock Off  \n- U-turn  \n- Fake Out  ",
+    "Pelipper @ Damp Rock  \nAbility: Drizzle  \nEVs: 248 HP / 252 Def / 8 SpA  \nBold Nature  \nIVs: 0 Atk  \n- Hydro Pump  \n- Tailwind  \n- Ice Beam  \n- Roost  "
+  ]
 }
