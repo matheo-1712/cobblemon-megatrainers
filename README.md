@@ -4,7 +4,7 @@ Mega Trainers est un pack open source pour Cobblemon qui ajoute un dresseur pour
 
 ## Fonctionnalités
 
-- **81 dresseurs** : un spécialiste par Méga-Évolution de [Cobblemon: Mega Showdown](https://modrinth.com/mod/mega-showdown), Dracaufeu, Mewtwo et Raichu comptant double (X et Y)
+- **81 dresseurs** : un spécialiste par Méga-Évolution de [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown), Dracaufeu, Mewtwo et Raichu comptant double (X et Y)
 - **Une méga-gemme en récompense** : battre le spécialiste de Dracaufeu X donne la Dracaufite X, une seule fois, et la revanche reste possible
 - **Des équipes complètes** : chaque dresseur méga-évolue et joue une équipe construite autour de son Pokémon, en simple ou en double
 - **Deux catégories** : les Méga-Évolutions classiques et celles de Pokémon Légendes Z-A
@@ -15,7 +15,7 @@ Mega Trainers est un pack open source pour Cobblemon qui ajoute un dresseur pour
 - Minecraft 1.21.1
 - [Cobblemon](https://modrinth.com/mod/cobblemon)
 - [Cobblemon Trainers](https://modrinth.com/mod/khlinTrc) 2.0.0+
-- [Cobblemon: Mega Showdown](https://modrinth.com/mod/mega-showdown)
+- [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown)
 
 ## Installation
 

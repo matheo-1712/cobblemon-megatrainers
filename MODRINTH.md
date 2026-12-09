@@ -4,7 +4,7 @@ Mega Trainers is an open source pack for Cobblemon which adds a trainer for ever
 
 ## Features
 
-- **81 trainers**: one specialist for each Mega Evolution of [Cobblemon: Mega Showdown](https://modrinth.com/mod/mega-showdown), with Charizard, Mewtwo and Raichu counting twice (X and Y)
+- **81 trainers**: one specialist for each Mega Evolution of [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown), with Charizard, Mewtwo and Raichu counting twice (X and Y)
 - **A Mega Stone as reward**: beating the Charizard X Specialist gives you Charizardite X, only once, and rematches stay open
 - **Full teams**: every trainer Mega Evolves and plays a team built around their Pokémon, in singles or doubles
 - **Two categories**: the classic Mega Evolutions and the ones from Pokémon Legends: Z-A
@@ -15,7 +15,7 @@ Mega Trainers is an open source pack for Cobblemon which adds a trainer for ever
 - Minecraft 1.21.1
 - [Cobblemon](https://modrinth.com/mod/cobblemon)
 - [Cobblemon Trainers](https://modrinth.com/mod/khlinTrc) 2.0.0+
-- [Cobblemon: Mega Showdown](https://modrinth.com/mod/mega-showdown)
+- [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown)
 
 ## Installation
 

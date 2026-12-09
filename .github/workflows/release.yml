@@ -4,8 +4,10 @@
 # Triggered by publishing a release on GitHub: its tag names the version, its body becomes the
 # changelog, and the pre-release checkbox picks between a stable and a beta release.
 #
-# Two files go out each time, with the same contents: a .zip (datapack + resource pack) and a
-# .jar (dropped in mods/). The .zip is the primary file on both platforms.
+# Two files are built each time: a .zip (datapack + resource pack) and a .jar, the same pack plus
+# the metadata Fabric and NeoForge need to load it as a mod. On Modrinth they become two versions,
+# v1.2.3 (Data Pack) and v1.2.3+mod (Fabric, NeoForge). CurseForge gets the .zip as main file and
+# the .jar as additional file; GitHub gets both.
 #
 # If MODRINTH.md exists, it is pushed over the Modrinth project description, so the page always
 # matches the release that was just published.
@@ -129,42 +131,53 @@ jobs:
           mc=$(sed -n 's/^minecraft_versions=//p' .github/release.properties | tr -d '\r')
           [ -n "$CHANGELOG" ] || CHANGELOG="See $RELEASE_URL"
 
-          jq -n \
-            --arg project "$project" --arg version "$VERSION" --arg type "$TYPE" \
-            --arg changelog "$CHANGELOG" --arg mc "$mc" \
-            '{
-              project_id: $project,
-              name: $version,
-              version_number: $version,
-              version_type: $type,
-              changelog: $changelog,
-              game_versions: ($mc | split(",") | map(gsub("^\\s+|\\s+$"; ""))),
-              loaders: ["datapack"],
-              dependencies: [],
-              featured: true,
-              status: "listed",
-              file_parts: ["zip", "jar"],
-              primary_file: "zip"
-            }' > modrinth-version.json
+          deps=$(sed -n 's/^modrinth_dependencies=//p' .github/release.properties | tr -d '\r')
 
-          args=(
-            -sS -o modrinth-response.txt -w '%{http_code}'
-            -X POST "https://api.modrinth.com/v2/version"
-            -H "Authorization: $MODRINTH_TOKEN"
-            -H 'User-Agent: ${{ github.repository }} (release workflow)'
-            -F "data=@modrinth-version.json;type=application/json"
-            -F "zip=@build/release/${FILE}.zip"
-            -F "jar=@build/release/${FILE}.jar"
-          )
-          code=$(curl "${args[@]}")
+          # publish <version number> <loaders as JSON> <file> <required project IDs, comma-separated>
+          publish() {
+            jq -n \
+              --arg project "$project" --arg version "$1" --arg type "$TYPE" \
+              --arg changelog "$CHANGELOG" --arg mc "$mc" --argjson loaders "$2" --arg deps "$4" \
+              '{
+                project_id: $project,
+                name: ("v" + $version),
+                version_number: $version,
+                version_type: $type,
+                changelog: $changelog,
+                game_versions: ($mc | split(",") | map(gsub("^\\s+|\\s+$"; ""))),
+                loaders: $loaders,
+                dependencies: ($deps | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != ""))
+                  | map({project_id: ., dependency_type: "required"})),
+                featured: true,
+                status: "listed",
+                file_parts: ["file"],
+                primary_file: "file"
+              }' > modrinth-version.json
 
-          if [ "$code" != "200" ]; then
-            echo "::error::Modrinth refused the version (HTTP $code)"
-            cat modrinth-response.txt
-            exit 1
-          fi
+            args=(
+              -sS -o modrinth-response.txt -w '%{http_code}'
+              -X POST "https://api.modrinth.com/v2/version"
+              -H "Authorization: $MODRINTH_TOKEN"
+              -H 'User-Agent: ${{ github.repository }} (release workflow)'
+              -F "data=@modrinth-version.json;type=application/json"
+              -F "file=@$3"
+            )
+            code=$(curl "${args[@]}")
 
-          echo "published $VERSION to Modrinth"
+            if [ "$code" != "200" ]; then
+              echo "::error::Modrinth refused v$1 (HTTP $code)"
+              cat modrinth-response.txt
+              exit 1
+            fi
+
+            echo "published v$1 to Modrinth"
+          }
+
+          # Modrinth takes a .jar only under a mod loader, so the two files go out as two versions,
+          # as before: v1.2.3 (Data Pack) and v1.2.3+mod (Fabric, NeoForge).
+          # Only the +mod version declares the required mods.
+          publish "$VERSION" '["datapack"]' "build/release/${FILE}.zip" ""
+          publish "$VERSION+mod" '["fabric", "neoforge"]' "build/release/${FILE}.jar" "$deps"
 
       - name: update the modrinth description
         env:

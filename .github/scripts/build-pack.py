@@ -3,7 +3,8 @@
 Usage: build-pack.py [VERSION]
 
 Without VERSION, the default from .github/release.properties is used. The files land in
-build/libs/<archive_name>-<version>.zip and .jar, with the same contents.
+build/libs/<archive_name>-<version>.zip and .jar. The jar holds the same pack files plus a
+fabric.mod.json and a META-INF/neoforge.mods.toml, so Fabric and NeoForge load it as a mod.
 
 What fails the build:
   - a JSON file that does not parse, or a pack.mcmeta without pack_format;
@@ -109,14 +110,83 @@ def check(files):
     return errors, warnings
 
 
-def write_archive(target, files):
+def toml_string(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def parse_depends(value):
+    """"a:x;b:y" -> {"a": "x", "b": "y"}: the mods the jar requires, with their versions."""
+    depends = {}
+    for entry in value.split(";"):
+        entry = entry.strip()
+        if entry:
+            mod, _, version = entry.partition(":")
+            depends[mod.strip()] = version.strip() or "*"
+    return depends
+
+
+def mod_metadata(props, version):
+    """The two files that make Fabric and NeoForge load the jar as a mod: its data/ and assets/
+    then load like any mod's, with no datapack or resource pack to install."""
+    mod_id = props.get("mod_id", "megatrainers")
+    name = props.get("mod_name", mod_id)
+    description = props.get("mod_description", "")
+    authors = [a.strip() for a in props.get("mod_authors", "").split(",") if a.strip()]
+    license_ = props.get("mod_license", "All Rights Reserved")
+
+    fabric = {
+        "schemaVersion": 1,
+        "id": mod_id,
+        "version": version,
+        "name": name,
+        "description": description,
+        "authors": authors,
+        "license": license_,
+        "environment": "*",
+        "depends": parse_depends(props.get("fabric_depends", "")),
+    }
+
+    # lowcodefml: NeoForge's loader for mods with no code, only resources.
+    lines = [
+        'modLoader="lowcodefml"',
+        'loaderVersion="[1,)"',
+        f"license={toml_string(license_)}",
+        "",
+        "[[mods]]",
+        f"modId={toml_string(mod_id)}",
+        f"version={toml_string(version)}",
+        f"displayName={toml_string(name)}",
+        f"authors={toml_string(', '.join(authors))}",
+        f"description={toml_string(description)}",
+    ]
+    for dep, versions in parse_depends(props.get("neoforge_depends", "")).items():
+        lines += [
+            "",
+            f"[[dependencies.{mod_id}]]",
+            f"modId={toml_string(dep)}",
+            'type="required"',
+            f"versionRange={toml_string(versions)}",
+            'ordering="NONE"',
+            'side="BOTH"',
+        ]
+    neoforge = "\n".join(lines) + "\n"
+
+    return {
+        "fabric.mod.json": json.dumps(fabric, indent=2, ensure_ascii=False).encode("utf-8"),
+        "META-INF/neoforge.mods.toml": neoforge.encode("utf-8"),
+    }
+
+
+def write_archive(target, files, extra=None):
     target.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(target, "w", ZIP_DEFLATED) as archive:
         for path in files:
             archive.write(path, path.relative_to(ROOT).as_posix())
+        for name, data in (extra or {}).items():
+            archive.writestr(name, data)
 
 
-def verify_archives(zip_path, jar_path, files):
+def verify_archives(zip_path, jar_path, files, jar_extra):
     expected = sorted(p.relative_to(ROOT).as_posix() for p in files)
     contents = []
     for path in (zip_path, jar_path):
@@ -127,8 +197,14 @@ def verify_archives(zip_path, jar_path, files):
             if "pack.mcmeta" not in names:
                 raise SystemExit(f"error: pack.mcmeta is not at the root of {path.name}")
             contents.append({n: archive.read(n) for n in names})
-    if sorted(contents[0]) != expected or contents[0] != contents[1]:
-        raise SystemExit("error: the zip and the jar do not hold the same files")
+    zip_files, jar_files = contents
+    jar_pack = {n: d for n, d in jar_files.items() if n not in jar_extra}
+    if sorted(zip_files) != expected or zip_files != jar_pack:
+        raise SystemExit("error: the zip and the jar do not hold the same pack files")
+    for name in jar_extra:
+        if name not in jar_files:
+            raise SystemExit(f"error: {name} is missing from {jar_path.name}")
+    json.loads(jar_files["fabric.mod.json"])
 
 
 def main():
@@ -149,9 +225,10 @@ def main():
     out = ROOT / "build" / "libs"
     zip_path = out / f"{name}-{version}.zip"
     jar_path = out / f"{name}-{version}.jar"
+    jar_extra = mod_metadata(props, version)
     write_archive(zip_path, files)
-    write_archive(jar_path, files)
-    verify_archives(zip_path, jar_path, files)
+    write_archive(jar_path, files, jar_extra)
+    verify_archives(zip_path, jar_path, files, jar_extra)
     print(f"Built {zip_path.name} and {jar_path.name} ({len(files)} files, {len(warnings)} warning(s))")
 
 
