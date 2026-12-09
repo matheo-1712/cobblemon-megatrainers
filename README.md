@@ -1,4 +1,4 @@
-<!-- Logo à ajouter ici -->
+<img src="https://raw.githubusercontent.com/matheo-1712/cobblemon-megatrainers/refs/heads/master/media/logo.png" alt="Logo Cobblemon Trainers"/>
 
 Mega Trainers est un pack open source pour Cobblemon Trainers qui ajoute un dresseur pour chaque Méga-Évolution. Bats-le, et il te remet sa méga-gemme.
 
