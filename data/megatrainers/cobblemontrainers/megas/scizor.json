@@ -7,6 +7,11 @@
       "mega"
     ]
   },
+  "skin": {
+    "type": "texture",
+    "value": "megatrainers:textures/default.png",
+    "model": "slim"
+  },
   "messages": {
     "greeting": "trainer.megatrainers.megas.scizor.greeting",
     "start": "trainer.megatrainers.megas.scizor.start",

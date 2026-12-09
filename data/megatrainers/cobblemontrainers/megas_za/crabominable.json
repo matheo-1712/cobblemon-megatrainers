@@ -7,6 +7,11 @@
       "mega"
     ]
   },
+  "skin": {
+    "type": "texture",
+    "value": "megatrainers:textures/ice.png",
+    "model": "slim"
+  },
   "messages": {
     "greeting": "trainer.megatrainers.megas_bonus.crabominable.greeting",
     "start": "trainer.megatrainers.megas_bonus.crabominable.start",
