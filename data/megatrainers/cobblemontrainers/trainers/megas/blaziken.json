@@ -26,5 +26,10 @@
       "firstWinOnly": true
     }
   ],
-  "team": []
+  "team": [
+    "Torkoal @ Leftovers  \nAbility: Drought  \nEVs: 252 HP / 252 Def / 4 SpA  \nBold Nature  \n- Eruption  \n- Rapid Spin  \n- Stealth Rock  \n- Yawn  ",
+    "Blaziken @ Blazikenite  \nAbility: Speed Boost  \nEVs: 4 HP / 252 Atk / 252 Spe  \nAdamant Nature  \n- U-turn  \n- Close Combat  \n- Earthquake  \n- Flare Blitz  ",
+    "Scovillain @ Choice Specs  \nAbility: Chlorophyll  \nEVs: 252 SpA / 4 SpD / 252 Spe  \nModest Nature  \nIVs: 0 Atk  \n- Leaf Storm  \n- Overheat  \n- Solar Beam  \n- Hyper Beam  ",
+    "Garganacl @ Leftovers  \nAbility: Purifying Salt  \nEVs: 252 HP / 252 Atk / 4 SpD  \nAdamant Nature  \n- Earthquake  \n- Recover  \n- Explosion  \n- Stone Edge  "
+  ]
 }
