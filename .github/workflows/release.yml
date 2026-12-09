@@ -1,5 +1,5 @@
 # Builds a GitHub release once, then publishes it to Modrinth and CurseForge and attaches the
-# files to the release.
+# files to the release. CurseForge is skipped while curseforge_id is empty.
 #
 # Triggered by publishing a release on GitHub: its tag names the version, its body becomes the
 # changelog, and the pre-release checkbox picks between a stable and a beta release.
@@ -60,8 +60,10 @@ jobs:
           fi
 
           name=$(sed -n 's/^archive_name=//p' .github/release.properties | tr -d '\r')
+          curseforge=$(sed -n 's/^curseforge_id=//p' .github/release.properties | tr -d '\r')
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "curseforge=$curseforge" >> "$GITHUB_OUTPUT"
           echo "type=$type" >> "$GITHUB_OUTPUT"
           echo "name=${name:-megatrainers}" >> "$GITHUB_OUTPUT"
           echo "Releasing $version as $type"
@@ -89,6 +91,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       type: ${{ steps.release.outputs.type }}
       file: ${{ steps.release.outputs.name }}-${{ steps.release.outputs.version }}
+      curseforge: ${{ steps.release.outputs.curseforge }}
 
   modrinth:
     needs: build
@@ -195,8 +198,10 @@ jobs:
           echo "description updated from MODRINTH.md"
 
   # CurseForge has no API for the project description, so only the files go out from here.
+  # Skipped as long as curseforge_id is empty in .github/release.properties.
   curseforge:
     needs: build
+    if: needs.build.outputs.curseforge != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
