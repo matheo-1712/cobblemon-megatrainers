@@ -26,5 +26,10 @@
       "firstWinOnly": true
     }
   ],
-  "team": []
+  "team": [
+    "Garchomp @ Life Orb  \nAbility: Rough Skin  \nEVs: 4 Atk / 252 SpA / 252 Spe  \nNaive Nature  \n- Earthquake  \n- Draco Meteor  \n- Fire Blast  \n- Stealth Rock  ",
+    "Camerupt @ Cameruptite  \nAbility: Solid Rock  \nEVs: 252 HP / 172 SpD / 84 Spe  \nCalm Nature  \n- Fire Blast  \n- Earth Power  \n- Rest  \n- Sleep Talk  ",
+    "Kingambit @ Leftovers  \nAbility: Supreme Overlord  \nEVs: 172 HP / 252 Atk / 84 Spe  \nAdamant Nature  \n- Knock Off  \n- Pursuit  \n- Sucker Punch  \n- Low Kick  ",
+    "Toxapex @ Heavy-Duty Boots  \nAbility: Regenerator  \nEVs: 248 HP / 136 Def / 124 SpD  \nBold Nature  \nIVs: 0 Atk  \n- Scald  \n- Toxic  \n- Haze  \n- Recover  "
+  ]
 }
