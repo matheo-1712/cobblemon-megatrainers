@@ -133,11 +133,14 @@ jobs:
 
           deps=$(sed -n 's/^modrinth_dependencies=//p' .github/release.properties | tr -d '\r')
 
-          # publish <version number> <loaders as JSON> <file> <required project IDs, comma-separated>
+          # publish <version number> <loaders as JSON> <file> <required project IDs, comma-separated> [environment]
+          # The environment is Modrinth's client/server side of the version (client_and_server, client_only,
+          # server_only, ...); left empty, Modrinth copies it from the project's first version.
           publish() {
             jq -n \
               --arg project "$project" --arg version "$1" --arg type "$TYPE" \
               --arg changelog "$CHANGELOG" --arg mc "$mc" --argjson loaders "$2" --arg deps "$4" \
+              --arg env "${5:-}" \
               '{
                 project_id: $project,
                 name: ("v" + $version),
@@ -152,7 +155,7 @@ jobs:
                 status: "listed",
                 file_parts: ["file"],
                 primary_file: "file"
-              }' > modrinth-version.json
+              } + (if $env != "" then {environment: $env} else {} end)' > modrinth-version.json
 
             args=(
               -sS -o modrinth-response.txt -w '%{http_code}'
@@ -175,9 +178,10 @@ jobs:
 
           # Modrinth takes a .jar only under a mod loader, so the two files go out as two versions,
           # as before: v1.2.3 (Data Pack) and v1.2.3+mod (Fabric, NeoForge).
-          # Only the +mod version declares the required mods.
+          # Only the +mod version declares the required mods, and its environment: the jar carries
+          # both data/ (server) and assets/ (client), so it is needed on both sides.
           publish "$VERSION" '["datapack"]' "build/release/${FILE}.zip" ""
-          publish "$VERSION+mod" '["fabric", "neoforge"]' "build/release/${FILE}.jar" "$deps"
+          publish "$VERSION+mod" '["fabric", "neoforge"]' "build/release/${FILE}.jar" "$deps" client_and_server
 
       - name: update the modrinth description
         env:
